@@ -1,0 +1,18 @@
+[
+  { "@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{ "@type": "ListItem", "position": 1, "name": "Home" }] },
+  {
+    "@context": "https://schema.org",
+    "@type": "Recipe",
+    "name": "Quick Herb Flatbreads",
+    "recipeYield": 8,
+    "prepTime": "P0DT0H20M",
+    "cookTime": "PT0H10M",
+    "recipeIngredient": ["300 g self-raising flour", "250 g plain yogurt", "2 tbsp chopped parsley", "1/2 tsp salt"],
+    "recipeInstructions": [
+      "Mix everything into a soft dough.",
+      "Divide into 8 balls and roll thin.",
+      "Cook in a hot dry pan for 2 minutes a side."
+    ],
+    "keywords": ["bread", "quick"]
+  }
+]
