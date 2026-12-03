@@ -6,6 +6,12 @@ All notable changes to Simmer are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-02
+
+### Security
+
+- Closed GHSA-g3hv-75wg-m249 in the development-only `minimatch` dependency (vulnerable >=7.0.0 <11.0.1), which arrives through `vite-plugin-pwa` → `workbox-build` → `glob`. An npm `overrides` entry moves `workbox-build`'s `glob` from 11.1.0 to 14.0.7, which depends on the patched `minimatch` 11 line (11.0.10). This also clears the `glob` advisory GHSA-3g3m-2fjr-6pw4 (vulnerable 9.0.0–13.0.6). Forcing `minimatch` 11 under `glob` 11 was tried and rejected because it silently emptied the service worker precache. Build and test tooling only; nothing in the shipped app changes, and `npm audit` now reports 0 vulnerabilities.
+
 ## [1.0.0] - 2026-11-27
 
 ### Added
@@ -24,5 +30,6 @@ All notable changes to Simmer are documented here. The format is based on
 - Studio credit in the footer (Silverlight DevTech mark, copyright, license link, "More apps" link to https://lance6x5.github.io/), `LICENSE.md` (PolyForm Noncommercial 1.0.0), README License and Trademarks sections, and THIRD-PARTY-NOTICES.md.
 - Unit tests for ingredient parsing, recipe text parsing, JSON-LD parsing (with original fixtures), durations, scaling, unit conversion, grocery list merging, aisles, plan edits, share links, state, backups, feedback URLs and the visit counter.
 
-[Unreleased]: https://github.com/lance6x5/meal-planner/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/lance6x5/meal-planner/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/lance6x5/meal-planner/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/lance6x5/meal-planner/releases/tag/v1.0.0
