@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { decodeList } from '../lib/share.js';
 import { manualItem } from '../lib/grocery.js';
+import { Spot, spotForAisle } from './icons.jsx';
 
 export default function SharedList({ app, data }) {
   const { state, update, go, notify } = app;
@@ -11,7 +12,7 @@ export default function SharedList({ app, data }) {
 
   if (!list) {
     return (
-      <div className="card callout narrow">
+      <div className="first-run narrow">
         <h1>Shared list</h1>
         <p>This link doesn't contain a readable grocery list. It may have been cut off when it was copied.</p>
         <a className="btn" href="#/list">Open my grocery list</a>
@@ -46,9 +47,12 @@ export default function SharedList({ app, data }) {
     <div className="list-tab shared">
       <h1>{list.title || 'Shared grocery list'}</h1>
       <p className="small muted">Shared with Simmer · {total - ticked.size} of {total} to get. This list came inside the link; nothing was downloaded.</p>
+      <div className="notepad">
+      <div className="pad-top" aria-hidden="true" />
+      <div className="pad-sheet">
       {list.groups.map((g, gi) => (
         <section key={`${g.aisle}-${gi}`} className="aisle" aria-label={g.aisle}>
-          <h2 className="aisle-name">{g.aisle}</h2>
+          <h2 className="aisle-name"><Spot name={spotForAisle(g.aisle)} size={26} /><span>{g.aisle}</span></h2>
           <ul className="grocery-items">
             {g.items.map((it, ii) => {
               const k = `${gi}:${ii}`;
@@ -56,7 +60,9 @@ export default function SharedList({ app, data }) {
               return (
                 <li key={k} className={on ? 'checked' : ''}>
                   <button type="button" className="grocery-row" role="checkbox" aria-checked={on} onClick={() => toggle(k)}>
-                    <span className="box" aria-hidden="true">{on ? '✓' : ''}</span>
+                    <span className="box" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" width="24" height="24"><path className="tick" d="M4.5 12.5l4.5 4.5L19.5 6.5" /></svg>
+                    </span>
                     <span className="g-text">
                       <span className="g-name">{it.name}</span>
                       {it.amount && <span className="g-amount">{it.amount}</span>}
@@ -68,6 +74,8 @@ export default function SharedList({ app, data }) {
           </ul>
         </section>
       ))}
+      </div>
+      </div>
       <div className="grocery-bar no-print">
         <div className="bar-buttons">
           <button type="button" className="btn primary" onClick={saveToMine}>Add {ticked.size ? 'unticked items' : 'all'} to my list</button>

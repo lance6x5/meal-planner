@@ -124,3 +124,13 @@ describe('grocery list', () => {
     expect(sanitizeAisles(null)).toEqual(DEFAULT_AISLES);
   });
 });
+
+describe('basket progress', () => {
+  it('counts ticked rows and knows when the list is done', async () => {
+    const { basketProgress } = await import('../src/lib/grocery.js');
+    expect(basketProgress([])).toEqual({ done: 0, total: 0, left: 0, ratio: 0, complete: false });
+    expect(basketProgress([{ checked: true }, { checked: false }, {}, { checked: true }])).toEqual({ done: 2, total: 4, left: 2, ratio: 0.5, complete: false });
+    expect(basketProgress([{ checked: true }, { checked: true }]).complete).toBe(true);
+    expect(basketProgress(null).total).toBe(0);
+  });
+});

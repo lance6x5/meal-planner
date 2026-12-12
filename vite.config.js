@@ -51,8 +51,8 @@ export default defineConfig({
         name: 'Simmer — Meal Planner, Recipe Box & Grocery List',
         short_name: 'Simmer',
         description: 'Plan the week, keep your recipes and shop from one grocery list that works offline. Your data stays on your device.',
-        theme_color: '#a8401f',
-        background_color: '#fbf6ef',
+        theme_color: '#b3202c',
+        background_color: '#f6eedb',
         display: 'standalone',
         start_url: '/meal-planner/',
         scope: '/meal-planner/',
@@ -64,8 +64,9 @@ export default defineConfig({
         ]
       },
       workbox: {
-        // App shell only: everything the app needs offline (including in the store) is in the bundle.
-        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+        // App shell only: everything the app needs offline (including in the store) is in the bundle, plus the
+        // self-hosted fonts in public/fonts.
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,woff2}'],
         navigateFallback: 'index.html',
         // Never cache the anonymous visit counter (cross-origin, see src/lib/visits.js).
         runtimeCaching: [

@@ -1,13 +1,15 @@
 // Grocery list for the selected week, built from the meal plan (merged, scaled, grouped by aisle), plus your own
-// items. Designed for one hand in a store: full-width rows you tap to tick off, and the controls in a bar at the
-// bottom of the screen. Everything works offline; ticks are saved on the device as you go.
+// items, written on a notepad sheet torn from the pad. Designed for one hand in a store: full-width rows you tap to
+// tick off, a running count of what's in the basket, and the controls in a bar at the bottom of the screen.
+// Everything works offline; ticks are saved on the device as you go.
 import { useMemo, useState } from 'react';
-import { buildGroceryList, groupByAisle, listToText, manualItem } from '../lib/grocery.js';
+import { buildGroceryList, groupByAisle, listToText, manualItem, basketProgress } from '../lib/grocery.js';
 import { DEFAULT_AISLES, moveAisle, sanitizeAisles } from '../lib/aisles.js';
 import { pantryItem } from '../lib/state.js';
 import { encodeList, shareUrl, fitsInLink } from '../lib/share.js';
 import { weekLabel } from '../lib/plan.js';
 import { WeekSwitcher } from './common.jsx';
+import { Icon, Spot, spotForAisle } from './icons.jsx';
 
 const PANTRY_SUGGESTIONS = ['Olive oil', 'Vegetable oil', 'All-purpose flour', 'Sugar', 'Brown sugar', 'Rice', 'Soy sauce', 'Baking soda', 'Baking powder', 'Ground cumin', 'Ground cinnamon', 'Dried oregano', 'Vanilla extract', 'Butter', 'Garlic'];
 
@@ -58,7 +60,8 @@ function ListTab({ app, state, update, week, setWeek, currentWeek }) {
   }, [list.items, checked, state.grocery.manual]);
   const visible = hide ? rows.filter((r) => !r.checked) : rows;
   const groups = groupByAisle(visible, state.aisles);
-  const doneCount = rows.filter((r) => r.checked).length;
+  const progress = basketProgress(rows);
+  const doneCount = progress.done;
 
   const setGrocery = (fn) => update((s) => ({ ...s, grocery: fn(s.grocery) }));
 
@@ -89,8 +92,11 @@ function ListTab({ app, state, update, week, setWeek, currentWeek }) {
   }
 
   function clearChecked() {
+    const before = { checked: state.grocery.checked[week], manual: state.grocery.manual };
     setGrocery((g) => ({ ...g, checked: { ...g.checked, [week]: {} }, manual: g.manual.filter((m) => !m.checked) }));
-    notify('Cleared ticked items.');
+    notify(`Cleared ${doneCount} ticked ${doneCount === 1 ? 'item' : 'items'}.`, () =>
+      setGrocery((g) => ({ ...g, checked: { ...g.checked, [week]: before.checked || {} }, manual: before.manual }))
+    );
   }
 
   function setAisle(row, aisle) {
@@ -101,8 +107,9 @@ function ListTab({ app, state, update, week, setWeek, currentWeek }) {
   function toPantry(row) {
     const p = pantryItem(row.name);
     if (!p) return;
+    const had = state.pantry.some((x) => x.key === row.key);
     update((s) => ({ ...s, pantry: s.pantry.some((x) => x.key === row.key) ? s.pantry : [...s.pantry, { key: row.key, name: row.name }] }));
-    notify(`${row.name} is in your pantry now, so it's left off the list.`);
+    notify(`${row.name} is in your pantry now, so it's left off the list.`, had ? undefined : () => update((s) => ({ ...s, pantry: s.pantry.filter((x) => x.key !== row.key) })));
   }
 
   const title = `Groceries · ${weekLabel(week)}`;
@@ -145,62 +152,93 @@ function ListTab({ app, state, update, week, setWeek, currentWeek }) {
     <div className="list-tab">
       <div className="no-print">
         <WeekSwitcher week={week} currentWeek={currentWeek} onChange={setWeek} />
-        <p className="small muted list-summary">
+        <p className="list-summary">
           {list.recipeCount ? `From ${list.recipeCount} planned ${list.recipeCount === 1 ? 'meal' : 'meals'}` : 'No recipes planned this week'}
-          {list.leftoverCount ? ` (+${list.leftoverCount} leftovers)` : ''} · {rows.length - doneCount} to get{doneCount ? ` · ${doneCount} ticked` : ''}
+          {list.leftoverCount ? ` (+${list.leftoverCount} leftovers)` : ''}
           {' · '}<a href="#/">Edit plan</a>
         </p>
       </div>
       <h1 className="print-only">{title}</h1>
 
-      {!rows.length && (
-        <div className="card callout">
-          <p>Your list is empty. Plan some meals for this week, or add items below.</p>
-          <a className="btn" href="#/">Go to the meal plan</a>
+      <div className="notepad">
+        <div className="pad-top" aria-hidden="true" />
+        <div className="pad-sheet">
+          {rows.length > 0 && (
+            <div className={`basket no-print${progress.complete ? ' complete' : ''}`}>
+              <p className="basket-count" aria-live="polite">
+                {progress.complete
+                  ? 'Everything is in the basket.'
+                  : `${progress.done} of ${progress.total} in the basket · ${progress.left} to get`}
+              </p>
+              <span className="basket-bar" aria-hidden="true"><span style={{ transform: `scaleX(${progress.ratio})` }} /></span>
+              {progress.complete && (
+                <span className="basket-stamp" aria-hidden="true"><Spot name="bag" size={30} /> All done</span>
+              )}
+            </div>
+          )}
+
+          {!rows.length && (
+            <div className="pad-empty">
+              <Spot name="bag" size={56} />
+              <h2>Nothing on the list yet</h2>
+              <p>Plan some meals for this week and their ingredients land here, merged and sorted by aisle. You can also jot items down below.</p>
+              <a className="btn primary" href="#/">Plan this week</a>
+            </div>
+          )}
+
+          {groups.map((g) => {
+            const left = g.items.filter((r) => !r.checked).length;
+            const headId = `aisle-${g.aisle.replace(/[^\w-]+/g, '-')}`;
+            return (
+              <section key={g.aisle} className="aisle" aria-labelledby={headId}>
+                <h2 className="aisle-name" id={headId}>
+                  <Spot name={spotForAisle(g.aisle)} size={26} />
+                  <span>{g.aisle}</span>
+                  <span className="aisle-left">{left ? `${left} to get` : 'done'}</span>
+                </h2>
+                <ul className="grocery-items">
+                  {g.items.map((row) => (
+                    <li key={row.id} className={row.checked ? 'checked' : ''}>
+                      <button type="button" className="grocery-row" role="checkbox" aria-checked={row.checked} onClick={() => toggle(row)}>
+                        <span className="box" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" width="24" height="24"><path className="tick" d="M4.5 12.5l4.5 4.5L19.5 6.5" /></svg>
+                        </span>
+                        <span className="g-text">
+                          <span className="g-name">{row.name}</span>
+                          {row.amount && <span className="g-amount">{row.amount}</span>}
+                          {row.sources.length > 0 && <span className="g-sources">{row.sources.join(', ')}</span>}
+                        </span>
+                      </button>
+                      {editing && (
+                        <div className="row-edit no-print">
+                          <label className="field inline">
+                            <span className="visually-hidden">Aisle for {row.name}</span>
+                            <select value={row.aisle} onChange={(e) => setAisle(row, e.target.value)}>
+                              {state.aisles.map((a) => <option key={a} value={a}>{a}</option>)}
+                            </select>
+                          </label>
+                          {row.manual ? (
+                            <button type="button" className="btn small danger" onClick={() => setGrocery((gr) => ({ ...gr, manual: gr.manual.filter((m) => m.id !== row.id) }))}>Remove</button>
+                          ) : (
+                            <button type="button" className="btn small" onClick={() => toPantry(row)}>I have this</button>
+                          )}
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+
+          {hide && doneCount > 0 && <p className="pad-note no-print">{doneCount} ticked {doneCount === 1 ? 'item is' : 'items are'} hidden.</p>}
         </div>
-      )}
-
-      {groups.map((g) => (
-        <section key={g.aisle} className="aisle" aria-label={g.aisle}>
-          <h2 className="aisle-name">{g.aisle}</h2>
-          <ul className="grocery-items">
-            {g.items.map((row) => (
-              <li key={row.id} className={row.checked ? 'checked' : ''}>
-                <button type="button" className="grocery-row" role="checkbox" aria-checked={row.checked} onClick={() => toggle(row)}>
-                  <span className="box" aria-hidden="true">{row.checked ? '✓' : ''}</span>
-                  <span className="g-text">
-                    <span className="g-name">{row.name}</span>
-                    {row.amount && <span className="g-amount">{row.amount}</span>}
-                    {row.sources.length > 0 && <span className="g-sources">{row.sources.join(', ')}</span>}
-                  </span>
-                </button>
-                {editing && (
-                  <div className="row-edit no-print">
-                    <label className="field inline">
-                      <span className="visually-hidden">Aisle for {row.name}</span>
-                      <select value={row.aisle} onChange={(e) => setAisle(row, e.target.value)}>
-                        {state.aisles.map((a) => <option key={a} value={a}>{a}</option>)}
-                      </select>
-                    </label>
-                    {row.manual ? (
-                      <button type="button" className="btn small danger" onClick={() => setGrocery((gr) => ({ ...gr, manual: gr.manual.filter((m) => m.id !== row.id) }))}>Remove</button>
-                    ) : (
-                      <button type="button" className="btn small" onClick={() => toPantry(row)}>I have this</button>
-                    )}
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-
-      {hide && doneCount > 0 && <p className="small muted no-print">{doneCount} ticked {doneCount === 1 ? 'item is' : 'items are'} hidden.</p>}
+      </div>
 
       {list.skipped.length > 0 && (
-        <section className="card skipped no-print">
+        <section className="skipped no-print">
           <button type="button" className="btn ghost small" aria-expanded={showSkipped} onClick={() => setShowSkipped((v) => !v)}>
-            {showSkipped ? '▾' : '▸'} Left off because they're in your pantry ({list.skipped.length})
+            <Icon name="chevron-down" size={16} className={showSkipped ? 'flip' : 'turn'} /> Left off because they're in your pantry ({list.skipped.length})
           </button>
           {showSkipped && (
             <ul className="plain-list">
@@ -216,9 +254,11 @@ function ListTab({ app, state, update, week, setWeek, currentWeek }) {
       )}
 
       <div className="list-tools no-print">
-        <button type="button" className="btn small" aria-pressed={editing} onClick={() => setEditing((v) => !v)}>{editing ? 'Done editing' : 'Edit aisles & pantry'}</button>
+        <button type="button" className="btn small" aria-pressed={editing} onClick={() => setEditing((v) => !v)}>
+          <Icon name="edit" size={18} /> {editing ? 'Done editing' : 'Move aisles & pantry'}
+        </button>
         {doneCount > 0 && <button type="button" className="btn small" onClick={clearChecked}>Clear ticked</button>}
-        <button type="button" className="btn small" onClick={() => window.print()}>Print</button>
+        <button type="button" className="btn small" onClick={() => window.print()}><Icon name="print" size={18} /> Print</button>
       </div>
 
       {/* Bottom bar: within thumb reach on a phone. */}
@@ -232,14 +272,16 @@ function ListTab({ app, state, update, week, setWeek, currentWeek }) {
         )}
         <form className="add-item" onSubmit={addManual}>
           <label className="visually-hidden" htmlFor="add-item">Add an item</label>
-          <input id="add-item" value={text} onChange={(e) => setText(e.target.value)} placeholder="Add item (e.g. paper towels)" maxLength={500} enterKeyHint="done" autoComplete="off" />
+          <input id="add-item" value={text} onChange={(e) => setText(e.target.value)} placeholder="Add items, e.g. paper towels, limes" maxLength={500} enterKeyHint="done" autoComplete="off" />
           <button type="submit" className="btn primary" disabled={!text.trim()}>Add</button>
         </form>
         <div className="bar-buttons">
           <button type="button" className="btn" aria-pressed={hide} onClick={() => setGrocery((g) => ({ ...g, hideChecked: !g.hideChecked }))}>
-            {hide ? 'Show ticked' : 'Hide ticked'}
+            <Icon name="eye" size={18} /> {hide ? 'Show ticked' : 'Hide ticked'}
           </button>
-          <button type="button" className="btn" aria-expanded={shareOpen} onClick={() => setShareOpen((v) => !v)}>Share</button>
+          <button type="button" className="btn" aria-expanded={shareOpen} onClick={() => setShareOpen((v) => !v)}>
+            <Icon name="share" size={18} /> Share
+          </button>
         </div>
       </div>
     </div>
@@ -280,7 +322,7 @@ function PantryTab({ app }) {
         <h2 className="h3">Quick add</h2>
         <div className="chips">
           {PANTRY_SUGGESTIONS.filter((n) => !keys.has(pantryItem(n).key)).map((n) => (
-            <button key={n} type="button" className="chip" onClick={() => add(n)}>+ {n}</button>
+            <button key={n} type="button" className="chip" onClick={() => add(n)}><Icon name="plus" size={16} /> {n}</button>
           ))}
         </div>
       </div>
@@ -309,11 +351,11 @@ function AislesTab({ app }) {
       <ol className="aisle-list">
         {state.aisles.map((a, i) => (
           <li key={a}>
-            <span>{a}</span>
+            <span className="aisle-row-name"><Spot name={spotForAisle(a)} size={24} />{a}</span>
             <span className="actions">
-              <button type="button" className="btn icon" disabled={i === 0} aria-label={`Move ${a} up`} onClick={() => setAisles(moveAisle(state.aisles, a, -1))}>↑</button>
-              <button type="button" className="btn icon" disabled={i === state.aisles.length - 1} aria-label={`Move ${a} down`} onClick={() => setAisles(moveAisle(state.aisles, a, 1))}>↓</button>
-              {a !== 'Other' && <button type="button" className="btn icon" aria-label={`Remove ${a}`} onClick={() => remove(a)}>×</button>}
+              <button type="button" className="btn icon" disabled={i === 0} aria-label={`Move ${a} up`} onClick={() => setAisles(moveAisle(state.aisles, a, -1))}><Icon name="up" /></button>
+              <button type="button" className="btn icon" disabled={i === state.aisles.length - 1} aria-label={`Move ${a} down`} onClick={() => setAisles(moveAisle(state.aisles, a, 1))}><Icon name="down" /></button>
+              {a !== 'Other' && <button type="button" className="btn icon" aria-label={`Remove ${a}`} onClick={() => remove(a)}><Icon name="close" /></button>}
             </span>
           </li>
         ))}
@@ -330,13 +372,13 @@ function AislesTab({ app }) {
         <ul className="plain-list">
           {overrides.sort().map(([k, v]) => (
             <li key={k} className="row-between">
-              <span>{k} → {v}</span>
+              <span>{k} <span className="muted">goes in</span> {v}</span>
               <button type="button" className="btn small ghost" onClick={() => update((s) => { const m = { ...s.aisleMap }; delete m[k]; return { ...s, aisleMap: m }; })}>Reset</button>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="small muted">None yet. On the list, choose “Edit aisles & pantry” to move an item to another aisle; Simmer remembers it.</p>
+        <p className="small muted">None yet. On the list, choose “Move aisles & pantry” to move an item to another aisle; Simmer remembers it.</p>
       )}
     </div>
   );

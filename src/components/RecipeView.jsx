@@ -1,12 +1,15 @@
-// One recipe: scale servings, switch units, tick off ingredients while cooking, add to the plan, print a card.
-import { useState } from 'react';
+// One recipe: scale servings, switch units, tick off ingredients while cooking (and keep the screen on while you
+// do), add to the plan, print a card.
+import { useEffect, useRef, useState } from 'react';
 import { scaleFactor, scaleIngredient, formatIngredient } from '../lib/ingredients.js';
 import { convertTemperatures } from '../lib/units.js';
 import { formatMinutes } from '../lib/duration.js';
 import { isStepHeader, stepHeaderText, totalMinutes, newId } from '../lib/recipe.js';
 import { SLOTS, SLOT_LABELS, addEntry, makeEntry, weekDates, dayLabel, removeRecipeFromPlan } from '../lib/plan.js';
 import { deletePhoto } from '../lib/db.js';
+import { createWakeLock, wakeLockSupported } from '../lib/wakeLock.js';
 import { RecipePhoto, Stepper, UnitToggle } from './common.jsx';
+import { Icon } from './icons.jsx';
 
 export default function RecipeView({ app, id }) {
   const { update, recipesById, go, notify, week, today } = app;
@@ -16,6 +19,35 @@ export default function RecipeView({ app, id }) {
   const [done, setDone] = useState(() => new Set());
   const [planDate, setPlanDate] = useState(() => (weekDates(week).includes(today) ? today : week));
   const [planSlot, setPlanSlot] = useState('dinner');
+  const [awake, setAwake] = useState(false);
+  const lockRef = useRef(null);
+  const canStayAwake = wakeLockSupported();
+
+  // Keep-screen-on: the browser drops the lock when the tab is hidden, so ask again on return, and let go on leave.
+  useEffect(() => {
+    if (!canStayAwake) return undefined;
+    const lock = createWakeLock(setAwake);
+    lockRef.current = lock;
+    const onVisible = () => document.visibilityState === 'visible' && lock.reacquire();
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      lock.disable();
+    };
+  }, [canStayAwake]);
+
+  async function toggleAwake() {
+    const lock = lockRef.current;
+    if (!lock) return;
+    if (lock.wanted) {
+      await lock.disable();
+      notify('The screen can sleep again.');
+    } else if (await lock.enable()) {
+      notify('The screen stays on while this recipe is open.');
+    } else {
+      notify("This browser wouldn't keep the screen on. Try again after tapping the page.");
+    }
+  }
 
   if (!recipe) {
     return (
@@ -59,7 +91,7 @@ export default function RecipeView({ app, id }) {
   return (
     <article className="recipe-view">
       <div className="no-print back-row">
-        <a href="#/recipes">‹ All recipes</a>
+        <a href="#/recipes"><Icon name="back" size={18} /> All recipes</a>
       </div>
       <header className="recipe-head">
         <RecipePhoto recipe={recipe} size="hero" />
@@ -73,13 +105,13 @@ export default function RecipeView({ app, id }) {
           </p>
           {recipe.tags.length > 0 && <p className="tag-line">{recipe.tags.join(' · ')}</p>}
           <div className="actions no-print">
-            <a className="btn" href={`#/edit/${recipe.id}`}>Edit</a>
-            <button type="button" className="btn" onClick={() => window.print()}>Print card</button>
-            <button type="button" className="btn" aria-pressed={recipe.favorite} onClick={() => update((s) => ({ ...s, recipes: s.recipes.map((r) => (r.id === recipe.id ? { ...r, favorite: !r.favorite } : r)) }))}>
-              {recipe.favorite ? '★ Favourite' : '☆ Favourite'}
+            <a className="btn" href={`#/edit/${recipe.id}`}><Icon name="edit" size={18} /> Edit</a>
+            <button type="button" className={`btn fav${recipe.favorite ? ' is-fav' : ''}`} aria-pressed={recipe.favorite} onClick={() => update((s) => ({ ...s, recipes: s.recipes.map((r) => (r.id === recipe.id ? { ...r, favorite: !r.favorite } : r)) }))}>
+              <Icon name="star" size={18} /> Favourite
             </button>
-            <button type="button" className="btn" onClick={duplicate}>Duplicate</button>
-            <button type="button" className="btn danger" onClick={remove}>Delete</button>
+            <button type="button" className="btn" onClick={() => window.print()}><Icon name="print" size={18} /> Print card</button>
+            <button type="button" className="btn" onClick={duplicate}><Icon name="copy" size={18} /> Duplicate</button>
+            <button type="button" className="btn danger" onClick={remove}><Icon name="trash" size={18} /> Delete</button>
           </div>
         </div>
       </header>
@@ -87,7 +119,12 @@ export default function RecipeView({ app, id }) {
       <div className="recipe-controls card no-print">
         <Stepper label="Servings" value={servings} onChange={setServings} />
         <UnitToggle value={mode} onChange={setMode} />
-        {factor !== 1 && <button type="button" className="btn small ghost" onClick={() => setServings(recipe.servings)}>Reset</button>}
+        {factor !== 1 && <button type="button" className="btn small ghost" onClick={() => setServings(recipe.servings)}>Back to {recipe.servings}</button>}
+        {canStayAwake && (
+          <button type="button" className="btn awake" aria-pressed={awake} onClick={toggleAwake}>
+            <Icon name="sun" size={18} /> {awake ? 'Screen stays on' : 'Keep screen on'}
+          </button>
+        )}
       </div>
       {factor !== 1 && <p className="print-only">Scaled to {servings} servings.</p>}
 

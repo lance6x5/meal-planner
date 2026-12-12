@@ -73,3 +73,18 @@ describe('plan edits', () => {
     expect(plan['2026-11-30'].dinner[1]).toMatchObject({ recipeId: null, title: 'Takeaway', servings: 100 });
   });
 });
+
+describe('day strip counts', () => {
+  it('counts meals per day and per slot for the week', async () => {
+    const { dayCounts, calendarDay } = await import('../src/lib/plan.js');
+    let p = addEntry({}, '2026-11-30', 'dinner', makeEntry({ recipeId: 'chili', servings: 4 }));
+    p = addEntry(p, '2026-11-30', 'lunch', makeEntry({ title: 'Eat out', servings: 2 }));
+    p = addEntry(p, '2026-12-02', 'dinner', makeEntry({ recipeId: 'chili', servings: 2, leftovers: true }));
+    const counts = dayCounts(p, '2026-11-30');
+    expect(counts).toHaveLength(7);
+    expect(counts[0]).toEqual({ date: '2026-11-30', count: 2, slots: { breakfast: 0, lunch: 1, dinner: 1, snacks: 0 } });
+    expect(counts[1].count).toBe(0);
+    expect(counts[2].slots.dinner).toBe(1);
+    expect(calendarDay('2026-11-30', 'en-US')).toEqual({ weekday: 'Mon', day: '30' });
+  });
+});

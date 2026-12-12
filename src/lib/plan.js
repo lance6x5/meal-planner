@@ -194,3 +194,25 @@ export function weekLabel(start, locale) {
     return `${start} – ${end}`;
   }
 }
+
+/**
+ * Meals planned per day, for the phone's day strip: [{ date, count, slots: { breakfast: n, ... } }].
+ * Leftovers count as planned meals (they fill a slot) but free-text and recipe meals are not told apart.
+ */
+export function dayCounts(plan, start) {
+  return weekDates(start).map((date) => {
+    const day = dayOf(plan, date);
+    const slots = Object.fromEntries(SLOTS.map((s) => [s, (day[s] || []).length]));
+    return { date, count: SLOTS.reduce((n, s) => n + slots[s], 0), slots };
+  });
+}
+
+/** Short weekday and day number for calendar headers: { weekday: 'Mon', day: '7' }. */
+export function calendarDay(iso, locale) {
+  try {
+    const d = fromISODate(iso);
+    return { weekday: d.toLocaleDateString(locale, { weekday: 'short' }), day: String(d.getDate()) };
+  } catch {
+    return { weekday: '', day: iso.slice(-2) };
+  }
+}

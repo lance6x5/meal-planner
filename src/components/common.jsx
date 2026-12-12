@@ -2,8 +2,9 @@
 import { useEffect, useState } from 'react';
 import { getPhoto } from '../lib/db.js';
 import { addDays, weekLabel } from '../lib/plan.js';
+import { Icon, Spot, spotForRecipe } from './icons.jsx';
 
-/** Shows a recipe photo stored locally, or a coloured initial when there is none. */
+/** Shows a recipe photo stored locally, or a halftone plate with a drawing that suits the dish. */
 export function RecipePhoto({ recipe, className = '', size = 'thumb' }) {
   const [url, setUrl] = useState(null);
   useEffect(() => {
@@ -23,11 +24,10 @@ export function RecipePhoto({ recipe, className = '', size = 'thumb' }) {
     };
   }, [recipe?.photoId]);
   if (url) return <img className={`recipe-photo ${size} ${className}`} src={url} alt="" />;
-  const letter = (recipe?.title || '?').trim()[0]?.toUpperCase() || '?';
-  const hue = [...(recipe?.title || '')].reduce((a, c) => a + c.charCodeAt(0), 0) % 4;
+  const tone = [...(recipe?.title || '')].reduce((a, c) => a + c.charCodeAt(0), 0) % 2;
   return (
-    <span className={`recipe-photo placeholder tone-${hue} ${size} ${className}`} aria-hidden="true">
-      {letter}
+    <span className={`recipe-photo placeholder tone-${tone} ${size} ${className}`} aria-hidden="true">
+      <Spot name={spotForRecipe(recipe)} size={size === 'hero' ? 96 : 40} />
     </span>
   );
 }
@@ -37,10 +37,14 @@ export function Stepper({ value, onChange, min = 1, max = 100, label, unit = '' 
   const set = (n) => onChange(Math.max(min, Math.min(max, Math.round(Number(n) || min))));
   return (
     <div className="stepper" role="group" aria-label={label}>
-      <button type="button" className="btn icon" onClick={() => set(value - 1)} disabled={value <= min} aria-label={`Fewer ${label.toLowerCase()}`}>−</button>
+      <button type="button" className="btn icon" onClick={() => set(value - 1)} disabled={value <= min} aria-label={`Fewer ${label.toLowerCase()}`}>
+        <Icon name="minus" />
+      </button>
       <input type="number" inputMode="numeric" min={min} max={max} value={value} onChange={(e) => set(e.target.value)} aria-label={label} />
       {unit && <span className="stepper-unit">{unit}</span>}
-      <button type="button" className="btn icon" onClick={() => set(value + 1)} disabled={value >= max} aria-label={`More ${label.toLowerCase()}`}>+</button>
+      <button type="button" className="btn icon" onClick={() => set(value + 1)} disabled={value >= max} aria-label={`More ${label.toLowerCase()}`}>
+        <Icon name="plus" />
+      </button>
     </div>
   );
 }
@@ -63,11 +67,15 @@ export function UnitToggle({ value, onChange, allowOriginal = true }) {
 export function WeekSwitcher({ week, currentWeek, onChange }) {
   return (
     <div className="week-switcher">
-      <button type="button" className="btn icon" onClick={() => onChange(addDays(week, -7))} aria-label="Previous week">‹</button>
+      <button type="button" className="btn icon" onClick={() => onChange(addDays(week, -7))} aria-label="Previous week">
+        <Icon name="chevron-left" />
+      </button>
       <h2 className="week-label" aria-live="polite">{weekLabel(week)}</h2>
-      <button type="button" className="btn icon" onClick={() => onChange(addDays(week, 7))} aria-label="Next week">›</button>
+      <button type="button" className="btn icon" onClick={() => onChange(addDays(week, 7))} aria-label="Next week">
+        <Icon name="chevron-right" />
+      </button>
       {week !== currentWeek && (
-        <button type="button" className="btn small" onClick={() => onChange(currentWeek)}>This week</button>
+        <button type="button" className="btn small" onClick={() => onChange(currentWeek)}>Back to this week</button>
       )}
     </div>
   );

@@ -34,7 +34,7 @@ export default function App() {
   const [state, setState] = useState(null);
   const [route, setRoute] = useState(parseRoute);
   const [saveError, setSaveError] = useState(false);
-  const [toast, setToast] = useState('');
+  const [toast, setToast] = useState(null); // { msg, undo?, key }
   const [draft, setDraft] = useState(null); // imported recipe waiting in the editor
   const [weekStart, setWeekStart] = useState(null);
   const saveTimer = useRef(null);
@@ -88,11 +88,22 @@ export default function App() {
 
   const update = useCallback((fn) => setState((s) => (typeof fn === 'function' ? fn(s) : { ...s, ...fn })), []);
 
-  const notify = useCallback((msg) => {
-    setToast(msg);
+  // Status message at the foot of the screen. Pass `undo` to offer an Undo button for a few seconds.
+  const notify = useCallback((msg, undo) => {
+    setToast({ msg, undo: typeof undo === 'function' ? undo : null, key: Date.now() });
     clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(''), 4000);
+    toastTimer.current = setTimeout(() => setToast(null), undo ? 7000 : 4000);
   }, []);
+
+  function runUndo() {
+    const fn = toast?.undo;
+    clearTimeout(toastTimer.current);
+    setToast(null);
+    if (fn) {
+      fn();
+      notify('Undone.');
+    }
+  }
 
   const recipesById = useMemo(() => new Map((state?.recipes || []).map((r) => [r.id, r])), [state?.recipes]);
   const ws = state?.settings.weekStart ?? 1;
@@ -102,7 +113,7 @@ export default function App() {
   if (!state) {
     return (
       <div className="loading" role="status">
-        Loading your kitchen…
+        Warming up the kitchen…
       </div>
     );
   }
@@ -153,7 +164,18 @@ export default function App() {
         {view}
       </main>
       <Footer />
-      <p className="toast" role="status" aria-live="polite">{toast}</p>
+      <div className="toast-region" role="status" aria-live="polite">
+        {toast && (
+          <p className="toast" key={toast.key}>
+            <span>{toast.msg}</span>
+            {toast.undo && (
+              <button type="button" className="toast-undo" onClick={runUndo}>
+                Undo
+              </button>
+            )}
+          </p>
+        )}
+      </div>
     </>
   );
 }

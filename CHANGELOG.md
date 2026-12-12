@@ -6,6 +6,31 @@ All notable changes to Simmer are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-11
+
+### Changed
+
+- **A new look: a 1950s cookbook printed in two colours.** Turquoise and cherry red on cream paper, with halftone-dot shading, gingham bands, small two-colour drawings (pots, whisks, carrots, loaves) in place of letters and symbols, and a night-kitchen dark theme in deep teal-black with cream and cherry. Headings are set in Yeseva One and everything else in Mukta; both fonts are bundled with the app, so nothing is downloaded from other sites and they work offline.
+- **The meal plan is a kitchen calendar.** On a computer the whole week fits on one screen: days across, breakfast, lunch, dinner and snacks down the side, and each meal a magnet (cherry for recipes, turquoise for leftovers, an open ring for meals without a recipe). Today's column is shaded.
+- **One day at a time on phones.** A strip of the seven days sits above the plan, with a dot for each meal already planned, so you can see the gaps at a glance and open a day instead of scrolling past 28 empty slots.
+- **Tap a meal to change it.** Each magnet opens a small sheet with servings, leftovers, "Plan leftovers tomorrow", "Open recipe" and a new **Move to** day and meal, so meals can be moved without dragging (keyboard and touch too). The sheet closes with Esc or a tap outside.
+- **The grocery list is a notepad sheet** torn from the pad, with ruled lines, a drawing for each aisle, how many items are left in each aisle, a cherry tick that draws itself in, and a crossed-out line through what's in the basket.
+- **Undo instead of "Are you sure?"** Taking a meal off the plan, clearing the week, repeating last week over a planned week, clearing ticked items and marking an item as "I have this" now show an Undo button for a few seconds.
+- Clearer wording: "Data" in the menu is now "Settings", "Edit aisles & pantry" is "Move aisles & pantry", and empty pages say what will appear there and offer the next step (for example "Try a sample week" or "Show all recipes" after a search finds nothing).
+- The app icon, favicon and logo are redrawn in cherry and turquoise, with a gingham band on the home-screen icon.
+- Recipes without a photo show a drawing that suits the dish (a bowl for soups and noodles, a fish for salmon, a muffin for baking) on a halftone plate.
+- Larger touch targets throughout (44 px or more), visible focus rings in both themes, and every animation is switched off when your device asks for reduced motion.
+
+### Added
+
+- **Keep screen on** while a recipe is open, so the screen doesn't dim while you cook. Shown only in browsers that support it; the screen can sleep again as soon as you turn it off or leave the recipe.
+- **Basket progress** on the grocery list: "18 of 61 in the basket · 43 to get" with a bar that fills as you tick, and an "All done" stamp when everything is in the basket.
+- Unit tests for the day strip counts, basket progress and keep-screen-on.
+
+### Tooling
+
+- The service worker now also caches the bundled fonts. `THIRD-PARTY-NOTICES.md` lists each font file with its SHA-256 and licence (SIL Open Font License 1.1).
+
 ## [1.0.1] - 2026-12-02
 
 ### Security
@@ -30,6 +55,7 @@ All notable changes to Simmer are documented here. The format is based on
 - Studio credit in the footer (Silverlight DevTech mark, copyright, license link, "More apps" link to https://lance6x5.github.io/), `LICENSE.md` (PolyForm Noncommercial 1.0.0), README License and Trademarks sections, and THIRD-PARTY-NOTICES.md.
 - Unit tests for ingredient parsing, recipe text parsing, JSON-LD parsing (with original fixtures), durations, scaling, unit conversion, grocery list merging, aisles, plan edits, share links, state, backups, feedback URLs and the visit counter.
 
-[Unreleased]: https://github.com/lance6x5/meal-planner/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/lance6x5/meal-planner/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/lance6x5/meal-planner/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/lance6x5/meal-planner/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/lance6x5/meal-planner/releases/tag/v1.0.0

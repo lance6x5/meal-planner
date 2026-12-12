@@ -23,18 +23,19 @@ It runs entirely in your browser (React + Vite), is hosted on GitHub Pages, and 
   - **paste recipe text** from anywhere: Simmer finds the title, servings, times, the ingredient list and the steps, with or without “Ingredients” / “Method” headings;
   - **paste a page's HTML source or JSON-LD** (or open a saved page): Simmer reads the page's schema.org `Recipe` data, including `@graph` arrays, `@type` arrays, nested `mainEntity`, `HowToStep` / `HowToSection` / `ItemList` instructions, HTML instruction strings, any `recipeYield` shape and ISO 8601 durations like `PT1H30M`.
   - Why no "paste a link"? A static site has no server, and browsers don't let one website read another's pages, so Simmer explains this in the app and offers the paste route instead.
-- **Scale and convert.** Change servings and every quantity scales (shown as friendly fractions: 1 ⅓ cups). Switch a recipe between as-written, metric and US units; oven temperatures in the steps convert too. Tick off ingredients while you cook. Print a clean recipe card.
-- **Weekly plan.** Breakfast, lunch, dinner and snacks for 7 days. Drag recipes in from the recipe tray (mouse), or tap a recipe and then a meal's **+** (touch and keyboard). Drag meals between days, set servings per meal, add free-text meals ("Eat out"), mark **leftovers** (not shopped for) or "Plan leftovers tomorrow", **Repeat last week**, clear a week, print the plan. Week starts on Monday, Sunday or Saturday.
+- **Scale and convert.** Change servings and every quantity scales (shown as friendly fractions: 1 ⅓ cups). Switch a recipe between as-written, metric and US units; oven temperatures in the steps convert too. Tick off ingredients while you cook, and turn on **Keep screen on** so the screen doesn't dim (in browsers that support it). Print a clean recipe card.
+- **Weekly plan, laid out like a kitchen calendar.** Breakfast, lunch, dinner and snacks for 7 days, each meal a magnet. On a computer the whole week is one wall calendar; on a phone a strip of the seven days (with a dot for each planned meal) opens one day at a time. Drag recipes in from the recipe tray (mouse), or tap a recipe and then a meal's **+** (touch and keyboard). Drag meals between days, or tap a meal to set its servings, mark it as **leftovers** (not shopped for), "Plan leftovers tomorrow", **Move to** another day and meal, or take it off the plan. Add free-text meals ("Eat out"), **Repeat last week**, clear a week, print the plan. Removing a meal, clearing or replacing a week can be undone for a few seconds. Week starts on Monday, Sunday or Saturday.
 - **Grocery list** generated from the week's plan:
   - each recipe is scaled to its planned servings, and duplicates are **merged across recipes with unit normalisation** (volumes add up in ml, masses in g, and counts like cloves or cans by name), then shown in friendly units (3 tsp → 1 tbsp, 600 ml + 0.9 l → 1.5 l) in your preferred US or metric units;
   - **grouped by aisle** in your store's order. Aisles are editable (reorder, add, remove), and any item can be moved to another aisle, which Simmer remembers;
   - **pantry staples** you always have are left off (with a "Left off" list and "Need it" to bring one back);
-  - add your own items (comma-separated works), **big tap targets** to tick items off, "Hide ticked", "Clear ticked";
+  - add your own items (comma-separated works), **big tap targets** to tick items off, a running **basket count** ("18 of 61 in the basket") with an "All done" stamp at the end, "Hide ticked", "Clear ticked" (with Undo);
   - built for **one hand in a store**: full-width rows, and the add box, Hide ticked and Share buttons in a bar at the bottom of the screen, above the phone tab bar;
   - **works fully offline** (installable PWA; ticks are saved on the device as you go);
   - **share** the items still to get as plain text (system share sheet or clipboard) or as a link whose list is compressed into the URL hash with lz-string. The hash is never sent to a server; the recipient opens it in Simmer (even offline, once cached), can tick items off or add them to their own list. Print the list too.
 - **Your data:** IndexedDB storage (localStorage fallback), JSON export (optionally with photos) and import (add the backup's recipes to yours, or replace everything), "Reset all data" with a confirmation step, and 10 original sample recipes plus a "Try a sample week" button.
-- **Installable PWA** with an **Install app** button in the header (only when the browser can install it; iPhone and iPad get Add to Home Screen steps). Mobile-first (works at 375 px) with a bottom tab bar on phones, light and dark mode, keyboard navigation, visible focus and AA contrast.
+- **Installable PWA** with an **Install app** button in the header (only when the browser can install it; iPhone and iPad get Add to Home Screen steps). Mobile-first (works at 375 px) with a bottom tab bar on phones, light and dark mode, keyboard navigation, visible focus, 44 px touch targets, AA contrast and reduced motion.
+- **Look:** a 1950s two-colour cookbook (turquoise and cherry on cream, halftone shading, gingham bands, small spot drawings), with a night-kitchen dark theme. The fonts (Yeseva One and Mukta, SIL Open Font License) are bundled in `public/fonts/` and cached for offline use; nothing is loaded from other sites.
 
 ## Privacy & analytics
 
@@ -94,13 +95,15 @@ If you fork under a different name, change `base` in `vite.config.js` and `start
 src/lib/        pure logic: units (conversion, fractions), ingredients (parsing, scaling, item keys), duration (ISO 8601),
                 html, jsonld (schema.org Recipe), recipeText (pasted text), recipe, plan (weeks, leftovers, repeat),
                 grocery (merge, aisles, pantry), aisles, share (lz-string links), seed (10 sample recipes),
-                state, db (IndexedDB), backup, photo, feedback, visits
-src/components/ React views: PlanPage, RecipesPage, RecipeView, RecipeEditor, ImportPage, GroceryPage (list, pantry,
-                aisles), SharedList, DataPage, Header, Footer, FeedbackMenu, VisitCounter, StudioCredit
+                state, db (IndexedDB), backup, photo, feedback, visits, wakeLock (keep screen on)
+public/fonts/   bundled WOFF2 fonts (see THIRD-PARTY-NOTICES.md)
+src/components/ React views: PlanPage (calendar, day strip, meal sheets), RecipesPage, RecipeView, RecipeEditor, ImportPage,
+                GroceryPage (list, pantry, aisles), SharedList, DataPage, Header, Footer, FeedbackMenu, VisitCounter,
+                StudioCredit, icons (interface icons and two-colour spot drawings)
 tests/          Vitest unit tests + fixtures/ (original JSON-LD and HTML recipe pages)
 ```
 
-Tests cover ingredient parsing, recipe text parsing, JSON-LD parsing (with fixtures for `@graph`, top-level arrays, `@type` arrays, HTML instructions, `ItemList`/`ListItem`, `HowToSection` and a page without JSON-LD), ISO 8601 durations, scaling, unit conversion, grocery list merging, aisles and pantry, plan edits and "repeat last week", share links, state, backups, feedback URLs and the visit counter.
+Tests cover ingredient parsing, recipe text parsing, JSON-LD parsing (with fixtures for `@graph`, top-level arrays, `@type` arrays, HTML instructions, `ItemList`/`ListItem`, `HowToSection` and a page without JSON-LD), ISO 8601 durations, scaling, unit conversion, grocery list merging, aisles and pantry, plan edits, "repeat last week" and the day strip, basket progress, keep screen on, share links, state, backups, feedback URLs and the visit counter.
 
 ## License
 

@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Simmer">
   <!-- Simmer mark: a pot with a leaf on the lid and three wisps of steam. Original artwork, Silverlight DevTech. -->
   <style>
-    .pot { fill: #a8401f; } .lid { fill: #c4562e; } .steam { fill: none; stroke: #d98a2b; stroke-width: 3.4; stroke-linecap: round; } .leaf { fill: #4f7a4f; } .shine { fill: #fff; opacity: .22; }
-    @media (prefers-color-scheme: dark) { .pot { fill: #e2734c; } .lid { fill: #f08d62; } .steam { stroke: #f2b45a; } .leaf { fill: #8cc08a; } }
+    .pot { fill: #b3202c; } .lid { fill: #0b6e72; } .steam { fill: none; stroke: #2a9d98; stroke-width: 3.4; stroke-linecap: round; } .leaf { fill: #8fd3cb; } .shine { fill: #fff; opacity: .22; }
+    @media (prefers-color-scheme: dark) { .pot { fill: #f46c72; } .lid { fill: #5ed3ca; } .steam { stroke: #5ed3ca; } .leaf { fill: #1f6b68; } }
   </style>
   <path class="steam" d="M21 23c-4-4.5 4-7.5 0-12.5c-1.6-1.8-1.3-3.6.5-5"/>
   <path class="steam" d="M32 21c-4-4.5 4-7.5 0-12.5c-1.6-1.8-1.3-3.6.5-5"/>

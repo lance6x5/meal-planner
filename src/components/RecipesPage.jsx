@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { matchesQuery, totalMinutes } from '../lib/recipe.js';
 import { formatMinutes } from '../lib/duration.js';
 import { RecipePhoto } from './common.jsx';
+import { Icon, Spot } from './icons.jsx';
 
 export default function RecipesPage({ app }) {
   const { state } = app;
@@ -30,7 +31,7 @@ export default function RecipesPage({ app }) {
       <div className="page-head">
         <h1>Recipe box</h1>
         <div className="actions">
-          <a className="btn primary" href="#/new">+ New recipe</a>
+          <a className="btn primary" href="#/new"><Icon name="plus" size={18} /> New recipe</a>
           <a className="btn" href="#/import">Paste or import</a>
         </div>
       </div>
@@ -69,7 +70,7 @@ export default function RecipesPage({ app }) {
               <a className="recipe-card" href={`#/recipe/${r.id}`}>
                 <RecipePhoto recipe={r} />
                 <span className="recipe-card-body">
-                  <span className="recipe-card-title">{r.favorite && <span aria-label="Favourite">★ </span>}{r.title}</span>
+                  <span className="recipe-card-title">{r.favorite && <span className="fav-star"><Icon name="star" size={16} label="Favourite" /></span>}{r.title}</span>
                   <span className="small muted">
                     Serves {r.servings}
                     {totalMinutes(r) ? ` · ${formatMinutes(totalMinutes(r))}` : ''}
@@ -82,12 +83,17 @@ export default function RecipesPage({ app }) {
           ))}
         </ul>
       ) : (
-        <div className="card callout">
-          <p>{state.recipes.length ? 'No recipes match your search.' : 'Your recipe box is empty.'}</p>
+        <div className="first-run">
+          <span className="first-run-art" aria-hidden="true"><Spot name={state.recipes.length ? 'whisk' : 'pot'} size={56} /></span>
+          <div className="first-run-text">
+          <h2>{state.recipes.length ? 'No recipes match' : 'Your recipe box is empty'}</h2>
+          <p>{state.recipes.length ? 'Try another word, or show every tag.' : 'Type a family recipe in, or paste one from anywhere and Simmer sorts out the ingredients and steps.'}</p>
           <div className="actions">
             <a className="btn primary" href="#/new">Add a recipe</a>
             <a className="btn" href="#/import">Paste a recipe</a>
+            {state.recipes.length > 0 && (q || tag) && <button type="button" className="btn" onClick={() => { setQ(''); setTag(''); }}>Show all recipes</button>}
             {!state.recipes.length && <a className="btn" href="#/data">Add the sample recipes</a>}
+          </div>
           </div>
         </div>
       )}

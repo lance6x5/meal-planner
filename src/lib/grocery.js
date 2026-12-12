@@ -196,3 +196,14 @@ export function listToText(groups, title = 'Grocery list') {
   }
   return lines.join('\n');
 }
+
+/**
+ * How much of the list is in the basket: { done, total, left, ratio, complete }.
+ * `complete` is true only for a non-empty list with every row ticked.
+ * @param {{ checked?: boolean }[]} rows
+ */
+export function basketProgress(rows) {
+  const total = Array.isArray(rows) ? rows.length : 0;
+  const done = total ? rows.filter((r) => r && r.checked).length : 0;
+  return { done, total, left: total - done, ratio: total ? done / total : 0, complete: total > 0 && done === total };
+}

@@ -1,7 +1,7 @@
 {
   "name": "meal-planner",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.1.0",
   "type": "module",
   "description": "Simmer - plan the week's meals, keep your recipes and get one grocery list that works offline in the store. Runs entirely in your browser.",
   "author": "Silverlight DevTech",

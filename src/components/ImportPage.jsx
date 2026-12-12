@@ -1,6 +1,7 @@
 // Paste a recipe: plain text, a page's HTML source, or its schema.org JSON-LD. Nothing is fetched or uploaded.
 import { useState } from 'react';
 import { importRecipe } from '../lib/recipeText.js';
+import { Icon } from './icons.jsx';
 
 const MAX_PASTE = 3_000_000; // ~3 MB of page source is plenty
 
@@ -44,7 +45,7 @@ export default function ImportPage({ app }) {
 
   return (
     <div className="stack narrow">
-      <div className="back-row"><a href="#/recipes">‹ All recipes</a></div>
+      <div className="back-row"><a href="#/recipes"><Icon name="back" size={18} /> All recipes</a></div>
       <h1>Paste a recipe</h1>
       <div className="card stack">
         <label className="field">
